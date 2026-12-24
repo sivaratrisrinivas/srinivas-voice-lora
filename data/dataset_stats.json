@@ -1,0 +1,115 @@
+{
+  "gmail": {
+    "sent_messages_listed": 471,
+    "read_ok": 147,
+    "unread_due_to_run_gmail_call_cap": 324,
+    "unsubscribe_auto_messages": 123,
+    "quoted_blocks_by_other_people_dropped": 6,
+    "srinivas_email_texts_incl_quoted_and_duplicates": 33
+  },
+  "x": {
+    "fetched": 124,
+    "long_posts_expanded_to_full_text": 31,
+    "dropped": {
+      "bare_link_or_under_6_words": 29
+    },
+    "kept_candidates": 95
+  },
+  "gmail_candidates": 33,
+  "x_candidates": 95,
+  "duplicates_removed": [
+    {
+      "dropped": "gm_e580e9ad67",
+      "dup_of": "gm_8b1feb2f01"
+    },
+    {
+      "dropped": "gm_9f60aa3266",
+      "dup_of": "gm_8b1feb2f01"
+    },
+    {
+      "dropped": "gm_68bb1a8a23",
+      "dup_of": "gm_b7ab3398d7"
+    },
+    {
+      "dropped": "gm_966089ca93",
+      "dup_of": "gm_adb6cbe686"
+    },
+    {
+      "dropped": "gm_3038c3450f",
+      "dup_of": "gm_c30e5c979a"
+    },
+    {
+      "dropped": "gm_cabe1318b5",
+      "dup_of": "gm_628d08d969"
+    },
+    {
+      "dropped": "gm_b971ee13dc",
+      "dup_of": "gm_c30e5c979a"
+    }
+  ],
+  "manual_review_removed": [
+    {
+      "id": "gm_0a6d263c75",
+      "reason": "Dec 22 templated three-sentence application (WhiteTable)"
+    },
+    {
+      "id": "gm_88558addb6",
+      "reason": "identical to bot draft /workspace/followups-1222/drafts.md (Mistral close-out, Dec 22)"
+    },
+    {
+      "id": "gm_24897edbab",
+      "reason": "identical to bot draft /workspace/outreach/marengo/outreach-draft.md (Marengo, Dec 21)"
+    },
+    {
+      "id": "gm_7ec1c144e2",
+      "reason": "identical to bot draft /workspace/lucky-hunter-draft/email.txt (Lucky Hunter, Dec 16)"
+    },
+    {
+      "id": "gm_c33a1a44c7",
+      "reason": "Dec 10 templated outreach (GitLab, Manu)"
+    },
+    {
+      "id": "gm_23f9eeff56",
+      "reason": "Dec 10 templated outreach (GitLab, Sakthi)"
+    },
+    {
+      "id": "gm_876ecc3a36",
+      "reason": "Dec 10 templated outreach (Lucidity, Nitin)"
+    },
+    {
+      "id": "gm_ee577b3b9d",
+      "reason": "Dec 10 templated outreach (Lucidity, Vatsal)"
+    },
+    {
+      "id": "gm_15adb92bc1",
+      "reason": "Dec 10 templated outreach (Athena, Prachi)"
+    },
+    {
+      "id": "x_2124577712123855227",
+      "reason": "hackathon submission form template (project name/team member), not his prose"
+    }
+  ],
+  "kept_total": 111,
+  "kept_gmail": 17,
+  "kept_x": 94,
+  "kept_by_kind": {
+    "cold_outreach": 11,
+    "follow_up": 2,
+    "close_out": 4,
+    "x_reply": 65,
+    "x_post": 28,
+    "x_quote": 1
+  },
+  "train": 100,
+  "val": 11,
+  "train_by_source": {
+    "x": 85,
+    "gmail": 15
+  },
+  "val_by_source": {
+    "x": 9,
+    "gmail": 2
+  },
+  "train_words": 5966,
+  "val_words": 1050
+}

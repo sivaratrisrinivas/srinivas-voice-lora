@@ -1,0 +1,30 @@
+.venv/
+venv/
+__pycache__/
+*.pyc
+
+# personal writing and raw dumps stay out of GitHub; the private HF dataset repo holds the training splits
+raw/
+data/my_writing/
+data/*.jsonl
+!data/voice_eval_120.jsonl
+data_before_review/
+datasets_before_review/
+weekend-tinker-starter/datasets/
+weekend-tinker-starter/data/
+weekend-tinker-starter/.git/
+
+.env
+.env.*
+!.env.example
+kaggle.json
+*.pem
+
+runs/
+cache/
+outputs/
+*.safetensors
+*.gguf
+
+# third-party starter clone (timkosters/weekend-tinker-starter); its datasets hold personal writing
+weekend-tinker-starter/
