@@ -1,10 +1,10 @@
-"""Srinivas voice LoRA: small Gradio API on a Hugging Face Space.
+"""Srinivas voice LoRA v2: Gradio API on a private Hugging Face ZeroGPU Space.
 
-Loads the ungated base model Qwen/Qwen2.5-7B-Instruct plus the private LoRA adapter
-Srini410/srinivas-voice-lora. HF_TOKEN comes from a Space Secret (never hardcoded).
+Loads Qwen/Qwen2.5-7B-Instruct plus the private LoRA adapter Srini410/srinivas-voice-lora.
+HF_TOKEN comes from a Space Secret (never hardcoded).
 
-HTTP API (Gradio): POST /gradio_api/call/generate, or gradio_client Client(...) with api_name="/generate".
-Works on ZeroGPU (spaces package present) and on plain CPU (slow) without changes.
+Supports v2 fact-preserving style rewriting (default system prompt) and custom prompts.
+HTTP API: /generate (prompt, system, max_new_tokens, temperature) and /status.
 """
 import os
 
@@ -16,7 +16,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 try:
     import spaces  # provided on ZeroGPU
-except ImportError:  # CPU / local
+except ImportError:
     spaces = None
 
 BASE_MODEL = os.environ.get("BASE_MODEL", "Qwen/Qwen2.5-7B-Instruct")
@@ -24,8 +24,11 @@ ADAPTER_REPO = os.environ.get("ADAPTER_REPO", "Srini410/srinivas-voice-lora")
 HF_TOKEN = os.environ.get("HF_TOKEN")
 DEFAULT_SYSTEM = (
     "You are Srinivas Sivaratri, an AI engineer from Bengaluru who builds LLM tools and the evals that check them. "
-    "Write exactly the way he writes: plain, short, specific sentences, concrete numbers, lowercase is fine on X, "
-    "no hype, no corporate phrasing, no em dashes."
+    "Rewrite the provided draft into his natural, compressed voice: plain, short, specific sentences, lowercase is fine on X, "
+    "no hype, no corporate phrasing, no em dashes. "
+    "Preserve 100% of URLs, numbers, dates, names, and @handles from the draft. "
+    "Invent 0 new facts, metrics, URLs, or @handles. Stop cleanly when the message is done. "
+    "Output ONLY the rewritten message."
 )
 
 USE_CUDA = torch.cuda.is_available() or spaces is not None  # ZeroGPU emulates CUDA at import time
@@ -42,8 +45,8 @@ try:
     files = HfApi(token=HF_TOKEN).list_repo_files(ADAPTER_REPO)
     if "adapter_config.json" in files:
         if spaces is not None:
-            # ZeroGPU emulates CUDA at startup but has no real GPU outside @spaces.GPU, and safetensors'
-            # default device pick then fails with "No CUDA GPUs are available". Load adapter weights on CPU.
+            # ZeroGPU emulates CUDA at startup with no real GPU outside @spaces.GPU;
+            # load adapter weights on CPU so safetensors does not fail with "No CUDA GPUs are available".
             import peft.utils.save_and_load as _peft_sl
             _orig_safe_load = _peft_sl.safe_load_file
 
@@ -87,6 +90,7 @@ def _generate(prompt, system, max_new_tokens, temperature):
             do_sample=temperature > 0,
             temperature=max(temperature, 1e-5),
             top_p=0.95,
+            eos_token_id=tokenizer.eos_token_id,
             pad_token_id=tokenizer.pad_token_id,
         )
     return tokenizer.decode(out[0][inputs["input_ids"].shape[1]:], skip_special_tokens=True).strip()
@@ -96,30 +100,33 @@ if spaces is not None:
     _generate = spaces.GPU(duration=60)(_generate)
 
 
-def generate(prompt: str, system: str = "", max_new_tokens: int = 300, temperature: float = 0.7) -> tuple[str, str]:
+def generate(prompt: str, system: str = "", max_new_tokens: int = 280, temperature: float = 0.7) -> tuple[str, str]:
     if not prompt or not prompt.strip():
         return "", "Empty prompt."
     text = _generate(prompt.strip(), (system or "").strip(), max_new_tokens, temperature)
     return text, ("voice LoRA" if ADAPTER_LOADED else "BASE model (no LoRA)") + " | " + STATUS
 
 
-with gr.Blocks(title="Srinivas voice LoRA") as demo:
-    gr.Markdown("# Srinivas voice LoRA\n" + STATUS)
-    prompt = gr.Textbox(label="Prompt", lines=4,
-                        placeholder="Write a short follow-up email to someone at Acme. Output ONLY the email.")
-    system = gr.Textbox(label="System prompt (optional, defaults to the training one)", lines=2)
+with gr.Blocks(title="Srinivas voice LoRA (Style Rewriter)") as demo:
+    gr.Markdown("# Srinivas voice LoRA (v2 Style Rewriter)\n" + STATUS)
+    prompt = gr.Textbox(
+        label="Draft / Prompt", lines=6,
+        placeholder="Task: cold_outreach\nRewrite the draft below into Srinivas's voice. Keep every URL, number, date, name, and @handle exactly as written. Invent nothing new.\n\nDRAFT:\n...",
+    )
+    system = gr.Textbox(label="System prompt (optional, defaults to adapter system_prompt.txt / v2 rewriter)", lines=2)
     with gr.Row():
-        max_new = gr.Slider(16, 800, value=300, step=8, label="Max new tokens")
+        max_new = gr.Slider(16, 600, value=280, step=8, label="Max new tokens")
         temp = gr.Slider(0.0, 1.5, value=0.7, step=0.05, label="Temperature")
-    btn = gr.Button("Generate")
+    btn = gr.Button("Rewrite / Generate")
     out = gr.Textbox(label="Output", lines=10)
     status = gr.Textbox(label="Status")
     btn.click(generate, [prompt, system, max_new, temp], [out, status], api_name="generate")
-    # A hidden JSON output keeps /status callable over the API and returns its value to clients.
     status_out = gr.JSON(visible=False)
     status_btn = gr.Button("status", visible=False)
-    status_btn.click(lambda: {"adapter_loaded": ADAPTER_LOADED, "status": STATUS, "base_model": BASE_MODEL},
-                     None, status_out, api_name="status")
+    status_btn.click(
+        lambda: {"adapter_loaded": ADAPTER_LOADED, "status": STATUS, "base_model": BASE_MODEL, "mode": "style_rewriter_v2"},
+        None, status_out, api_name="status",
+    )
 
 if __name__ == "__main__":
     demo.queue().launch()

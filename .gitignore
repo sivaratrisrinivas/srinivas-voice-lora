@@ -8,6 +8,8 @@ raw/
 data/my_writing/
 data/*.jsonl
 !data/voice_eval_120.jsonl
+!data/voice_rewriter_eval_120.jsonl
+data/v2/
 data_before_review/
 datasets_before_review/
 weekend-tinker-starter/datasets/

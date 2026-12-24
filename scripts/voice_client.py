@@ -1,25 +1,19 @@
 #!/usr/bin/env python3
-"""Small client for the Srinivas voice LoRA.
+"""Small client for the Srinivas voice LoRA (v2 fact-preserving style rewriter).
 
 Two backends:
-  --backend space   (default) calls the Gradio Space API. Needs gradio_client.
-                    Private Spaces need HF_TOKEN (env var) with read access.
-  --backend openai  calls any OpenAI-compatible /v1/chat/completions endpoint
-                    (e.g. a Kaggle/Colab inference server behind a tunnel, vLLM, llama.cpp server).
+  --backend space   (default) calls the private Gradio Space API. Needs gradio_client + HF_TOKEN.
+  --backend openai  calls any OpenAI-compatible /v1/chat/completions endpoint.
 
 Examples
-  python voice_client.py "Write a short follow-up email to someone at Acme. Output ONLY the email."
+  python voice_client.py --rewrite --task cold_outreach "I hope this email finds you well..."
   python voice_client.py --status
-  VOICE_OPENAI_BASE_URL=https://host/v1 VOICE_MODEL=srinivas-voice python voice_client.py --backend openai "..."
-
-Env vars
-  VOICE_SPACE          default Srini410/srinivas-voice-api
-  HF_TOKEN             token for a private Space (never printed)
-  VOICE_OPENAI_BASE_URL, VOICE_OPENAI_API_KEY, VOICE_MODEL
+  python voice_client.py "Raw prompt..."
 """
 from __future__ import annotations
 
 import argparse
+import inspect
 import json
 import os
 import sys
@@ -27,22 +21,31 @@ import urllib.request
 
 DEFAULT_SYSTEM = (
     "You are Srinivas Sivaratri, an AI engineer from Bengaluru who builds LLM tools and the evals that check them. "
-    "Write exactly the way he writes: plain, short, specific sentences, concrete numbers, lowercase is fine on X, "
-    "no hype, no corporate phrasing, no em dashes."
+    "Rewrite the provided draft into his natural, compressed voice: plain, short, specific sentences, lowercase is fine on X, "
+    "no hype, no corporate phrasing, no em dashes. "
+    "Preserve 100% of URLs, numbers, dates, names, and @handles from the draft. "
+    "Invent 0 new facts, metrics, URLs, or @handles. Stop cleanly when the message is done. "
+    "Output ONLY the rewritten message."
 )
+
+
+def format_rewrite_prompt(draft: str, task_type: str = "cold_outreach") -> str:
+    return (
+        f"Task: {task_type}\n"
+        "Rewrite the draft below into Srinivas's voice. "
+        "Keep every URL, number, date, name, and @handle exactly as written. Invent nothing new.\n\n"
+        f"DRAFT:\n{draft.strip()}"
+    )
 
 
 def call_space(prompt: str, system: str, max_new_tokens: int, temperature: float, space: str, status_only=False):
     from gradio_client import Client
-    kwargs = {}
     tok = os.environ.get("HF_TOKEN")
+    kwargs = {}
     if tok:
-        kwargs["hf_token"] = tok
-    try:
-        c = Client(space, **kwargs)
-    except TypeError:  # older gradio_client
-        kwargs = {"token": tok} if tok else {}
-        c = Client(space, **kwargs)
+        key = "hf_token" if "hf_token" in inspect.signature(Client.__init__).parameters else "token"
+        kwargs[key] = tok
+    c = Client(space, **kwargs, verbose=False)
     if status_only:
         return c.predict(api_name="/status")
     text, status = c.predict(prompt, system, max_new_tokens, temperature, api_name="/generate")
@@ -69,32 +72,42 @@ def call_openai(prompt: str, system: str, max_new_tokens: int, temperature: floa
     return {"text": data["choices"][0]["message"]["content"].strip(), "status": "openai-compatible"}
 
 
-def write_in_voice(prompt: str, system: str = "", max_new_tokens: int = 300, temperature: float = 0.7,
+def write_in_voice(prompt: str, system: str = "", max_new_tokens: int = 280, temperature: float = 0.7,
                    backend: str = "space", space: str | None = None) -> dict:
-    """Importable helper for outreach and X bots."""
     if backend == "openai":
         return call_openai(prompt, system, max_new_tokens, temperature)
     return call_space(prompt, system, max_new_tokens, temperature, space or os.environ.get("VOICE_SPACE", "Srini410/srinivas-voice-api"))
 
 
+def rewrite_in_voice(draft: str, task_type: str = "cold_outreach", max_new_tokens: int = 280, temperature: float = 0.7,
+                     backend: str = "space", space: str | None = None) -> dict:
+    """Fact-preserving style rewrite helper for outreach and X bots."""
+    return write_in_voice(format_rewrite_prompt(draft, task_type), DEFAULT_SYSTEM, max_new_tokens, temperature, backend, space)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("prompt", nargs="?")
+    ap.add_argument("text", nargs="?", help="Draft to rewrite (with --rewrite) or raw prompt")
+    ap.add_argument("--rewrite", action="store_true", help="Wrap input in the v2 fact-preserving style-rewriter prompt")
+    ap.add_argument("--task", default="cold_outreach", choices=["cold_outreach", "follow_up", "close_out", "x_post", "x_reply"])
     ap.add_argument("--system", default="")
-    ap.add_argument("--max-new-tokens", type=int, default=300)
+    ap.add_argument("--max-new-tokens", type=int, default=280)
     ap.add_argument("--temperature", type=float, default=0.7)
     ap.add_argument("--backend", choices=["space", "openai"], default="space")
     ap.add_argument("--space", default=None)
-    ap.add_argument("--status", action="store_true", help="ask the Space whether the LoRA adapter is loaded")
+    ap.add_argument("--status", action="store_true")
     ap.add_argument("--json", action="store_true")
     a = ap.parse_args()
     if a.status:
         res = call_space("", "", 0, 0, a.space or os.environ.get("VOICE_SPACE", "Srini410/srinivas-voice-api"), status_only=True)
         print(json.dumps(res, indent=1))
         return
-    if not a.prompt:
-        a.prompt = sys.stdin.read()
-    res = write_in_voice(a.prompt, a.system, a.max_new_tokens, a.temperature, a.backend, a.space)
+    if not a.text:
+        a.text = sys.stdin.read()
+    if a.rewrite:
+        res = rewrite_in_voice(a.text, a.task, a.max_new_tokens, a.temperature, a.backend, a.space)
+    else:
+        res = write_in_voice(a.text, a.system, a.max_new_tokens, a.temperature, a.backend, a.space)
     print(json.dumps(res, indent=1, ensure_ascii=False) if a.json else res["text"])
 
 
