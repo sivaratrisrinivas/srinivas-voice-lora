@@ -103,7 +103,11 @@ with gr.Blocks(title="Srinivas voice LoRA") as demo:
     out = gr.Textbox(label="Output", lines=10)
     status = gr.Textbox(label="Status")
     btn.click(generate, [prompt, system, max_new, temp], [out, status], api_name="generate")
-    gr.api(lambda: {"adapter_loaded": ADAPTER_LOADED, "status": STATUS, "base_model": BASE_MODEL}, api_name="status")
+    # A hidden JSON output keeps /status callable over the API and returns its value to clients.
+    status_out = gr.JSON(visible=False)
+    status_btn = gr.Button("status", visible=False)
+    status_btn.click(lambda: {"adapter_loaded": ADAPTER_LOADED, "status": STATUS, "base_model": BASE_MODEL},
+                     None, status_out, api_name="status")
 
 if __name__ == "__main__":
     demo.queue().launch()
