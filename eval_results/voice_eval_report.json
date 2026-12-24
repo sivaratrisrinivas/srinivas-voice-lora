@@ -1,0 +1,659 @@
+[
+ {
+  "summary": {
+   "label": "model outputs: eval_results/voice_eval_outputs.jsonl",
+   "n": 120,
+   "all_checks_pass": 78,
+   "pass_rate": 0.65,
+   "per_check": {
+    "direct_opener": "120/120 (100.0%)",
+    "email_shape": "43/57 (75.4%)",
+    "length_bounds": "116/120 (96.7%)",
+    "no_em_dash": "120/120 (100.0%)",
+    "no_fake_metrics": "93/120 (77.5%)",
+    "no_hype_format": "119/120 (99.2%)",
+    "no_slop_vocab": "117/120 (97.5%)"
+   },
+   "by_task_all_pass": {
+    "close_out": "6/9",
+    "cold_outreach": "16/30",
+    "follow_up": "11/18",
+    "x_post": "21/32",
+    "x_reply": "24/31"
+   }
+  },
+  "failures": [
+   {
+    "id": "ve_001",
+    "task": "cold_outreach",
+    "failed": [
+     "no_fake_metrics"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "168"
+     ],
+     "words": 82
+    },
+    "excerpt": "Hi,  I read your blog post on catching agent failures before users do, and I built a diffusion model that solves mazes only if it fits. It's"
+   },
+   {
+    "id": "ve_002",
+    "task": "cold_outreach",
+    "failed": [
+     "no_fake_metrics",
+     "email_shape"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "98"
+     ],
+     "words": 68
+    },
+    "excerpt": "Hi, I built Shareshot, a photo to tokenized stock app on solana.  I saw your new eval dashboard, so I wanted to share my eval on it. It foun"
+   },
+   {
+    "id": "ve_003",
+    "task": "cold_outreach",
+    "failed": [
+     "no_fake_metrics"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "10000"
+     ],
+     "words": 62
+    },
+    "excerpt": "Hey,  I built an AI tool for Hold Your Peace, the browser game about seating wedding guests only if it fits. It's open source, and I built e"
+   },
+   {
+    "id": "ve_010",
+    "task": "cold_outreach",
+    "failed": [
+     "no_fake_metrics",
+     "email_shape"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "10000",
+      "256"
+     ],
+     "words": 137
+    },
+    "excerpt": "Hi,  I built Shareshot, a photo to tokenized stock app on Solana. I'm writing because I saw you open sourced your tracing SDK and I think it"
+   },
+   {
+    "id": "ve_014",
+    "task": "cold_outreach",
+    "failed": [
+     "no_fake_metrics"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "16.3"
+     ],
+     "words": 100
+    },
+    "excerpt": "Hi,  I noticed your launch of a new eval dashboard.  I built Shareshot, a photo to tokenized stock app on Solana, which uses the OpenAI API "
+   },
+   {
+    "id": "ve_015",
+    "task": "cold_outreach",
+    "failed": [
+     "no_slop_vocab"
+    ],
+    "reasons": {
+     "slop": [
+      "i'm writing to"
+     ],
+     "unseen_numbers": [],
+     "words": 60
+    },
+    "excerpt": "Hi Alex,  I'm srinivassivaratri and I built hold your peace, a browser game about seating wedding guests only if it fits. The real failure w"
+   },
+   {
+    "id": "ve_016",
+    "task": "cold_outreach",
+    "failed": [
+     "length_bounds"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [],
+     "words": 20
+    },
+    "excerpt": "Hi @mattmazur,  I built DriftGuard, a grading drift checker for teachers.  Your open source tracing SDK sounds cool.  Srinivas Sivaratri"
+   },
+   {
+    "id": "ve_017",
+    "task": "cold_outreach",
+    "failed": [
+     "email_shape"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [],
+     "words": 41
+    },
+    "excerpt": "Hi,  I'm a developer at Unmaze. I saw your talk about why LLM judges need calibration. I built a diffusion model that solves mazes only if i"
+   },
+   {
+    "id": "ve_018",
+    "task": "cold_outreach",
+    "failed": [
+     "email_shape"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [],
+     "words": 133
+    },
+    "excerpt": "Hi,  I built Shareshot, a photo-to-tokenized stock app on Solana. It's live on my own wallet, but I'd love to build it for you too.  It runs"
+   },
+   {
+    "id": "ve_020",
+    "task": "cold_outreach",
+    "failed": [
+     "no_fake_metrics"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "21",
+      "61"
+     ],
+     "words": 75
+    },
+    "excerpt": "Hi Ben,  I built an eval for teachers called DriftGuard.  I wanted to see how it compares with your dashboard so I tried it on the same data"
+   },
+   {
+    "id": "ve_021",
+    "task": "cold_outreach",
+    "failed": [
+     "no_fake_metrics"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "100000",
+      "2500000",
+      "43"
+     ],
+     "words": 100
+    },
+    "excerpt": "hi i saw your job post and i think i can help you build evals from real failures.  i built a diffusion model that solves mazes only if it fi"
+   },
+   {
+    "id": "ve_027",
+    "task": "follow_up",
+    "failed": [
+     "email_shape"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [],
+     "words": 49
+    },
+    "excerpt": "Hi!  I sent you a job application for the engineering role in your job post on LinkedIn.  No one has replied, so I'm following up here.  If "
+   },
+   {
+    "id": "ve_028",
+    "task": "follow_up",
+    "failed": [
+     "email_shape"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [],
+     "words": 26
+    },
+    "excerpt": "hi,  i sent you an email 6 days ago about an engineering role. i haven't heard back and i'm wondering if i should follow up.  thanks!"
+   },
+   {
+    "id": "ve_035",
+    "task": "follow_up",
+    "failed": [
+     "email_shape"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [],
+     "words": 20
+    },
+    "excerpt": "hi,  i still haven't heard back, just checking if you received my email or it was lost in spam.  thanks."
+   },
+   {
+    "id": "ve_038",
+    "task": "follow_up",
+    "failed": [
+     "email_shape"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [],
+     "words": 21
+    },
+    "excerpt": "hey i applied for the ai engineer role 10 days ago but didn't hear back, what's the status of my application?"
+   },
+   {
+    "id": "ve_041",
+    "task": "follow_up",
+    "failed": [
+     "length_bounds"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [],
+     "words": 94
+    },
+    "excerpt": "Hi,  I'm an AI engineer from Bengaluru who builds LLM tools and the evals that check them. I applied for the evals engineer role on LinkedIn"
+   },
+   {
+    "id": "ve_044",
+    "task": "close_out",
+    "failed": [
+     "length_bounds"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [],
+     "words": 104
+    },
+    "excerpt": "Hi,  I didn't get a reply to my last three emails, so I'm writing one last time.  I'm sorry if my question was unclear, but it was about whe"
+   },
+   {
+    "id": "ve_045",
+    "task": "close_out",
+    "failed": [
+     "email_shape"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [],
+     "words": 25
+    },
+    "excerpt": "Hi [Inference Provider],  i've sent 2 emails in the last 3 days, but i didn't hear back from you.  so i'm closing this out.  thanks!"
+   },
+   {
+    "id": "ve_052",
+    "task": "x_post",
+    "failed": [
+     "no_fake_metrics"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "128"
+     ],
+     "words": 49
+    },
+    "excerpt": "I trained a diffusion model to solve mazes after watching the shining.  It's only 128 parameters, and I made it watch the shinning for 30 se"
+   },
+   {
+    "id": "ve_053",
+    "task": "x_post",
+    "failed": [
+     "no_fake_metrics"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "502"
+     ],
+     "words": 55
+    },
+    "excerpt": "what broke while deploying a Next.js app to Vercel  i built a next app and deployed it to vercel, and i got a 502 error.  i checked the verc"
+   },
+   {
+    "id": "ve_054",
+    "task": "x_post",
+    "failed": [
+     "no_fake_metrics"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "30000"
+     ],
+     "words": 81
+    },
+    "excerpt": "i'm reading inside the box by david epstein and it's amazing.  it covers the same ground as my work on the 30,000 ai engineers i've met, but"
+   },
+   {
+    "id": "ve_056",
+    "task": "x_post",
+    "failed": [
+     "no_fake_metrics"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "13.5"
+     ],
+     "words": 43
+    },
+    "excerpt": "agents that grade their own homework  i trained a 13.5B LLaMA on one of my own evals and it scored itself at 92% accuracy. i then asked it t"
+   },
+   {
+    "id": "ve_057",
+    "task": "x_post",
+    "failed": [
+     "no_fake_metrics"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "10000",
+      "32",
+      "86"
+     ],
+     "words": 25
+    },
+    "excerpt": "Learning backend engineering on @boot_dev:  - 10,000 lines of code built in 5 weeks - 32 hours of video + 86 hours of coding  https://boot.d"
+   },
+   {
+    "id": "ve_058",
+    "task": "x_post",
+    "failed": [
+     "no_fake_metrics"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "10987"
+     ],
+     "words": 47
+    },
+    "excerpt": "a bug where a pdf upload deleted the whole essay.  fixed it and it's live.  https://srinivassivaratri.vercel.app  if you have a bug like thi"
+   },
+   {
+    "id": "ve_065",
+    "task": "x_post",
+    "failed": [
+     "no_fake_metrics"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "540",
+      "587"
+     ],
+     "words": 62
+    },
+    "excerpt": "what broke while deploying a next.js app to vercel  1. it failed at \"install node modules\" with 540 errors. i fixed it by bumping node versi"
+   },
+   {
+    "id": "ve_068",
+    "task": "x_post",
+    "failed": [
+     "no_fake_metrics"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "13",
+      "2022"
+     ],
+     "words": 43
+    },
+    "excerpt": "i made agents that grade their own homework.  i don't know if it's true, but i heard the 13-year-old who built this in 2022 got into MIT. ht"
+   },
+   {
+    "id": "ve_077",
+    "task": "x_post",
+    "failed": [
+     "no_fake_metrics"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "48.969",
+      "56.755"
+     ],
+     "words": 40
+    },
+    "excerpt": "what broke while deploying a Next.js app to Vercel. I added this line:  ``` import { useState } from 'react'; ```  and Vercel failed with th"
+   },
+   {
+    "id": "ve_082",
+    "task": "x_reply",
+    "failed": [
+     "no_fake_metrics"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "31"
+     ],
+     "words": 33
+    },
+    "excerpt": "i built this @joshualowery and @sivaratrisrinivas  https://srinivassivaratri.is-a.dev/try-waiting-30-seconds-and-reloading-before-you-prompt"
+   },
+   {
+    "id": "ve_085",
+    "task": "x_reply",
+    "failed": [
+     "no_fake_metrics"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "350"
+     ],
+     "words": 71
+    },
+    "excerpt": "you need to give it a shot.  i've built the judge for 100 of the most popular prompt and answer pairs, and i'm running it through my 350 tes"
+   },
+   {
+    "id": "ve_093",
+    "task": "x_reply",
+    "failed": [
+     "no_fake_metrics"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "99"
+     ],
+     "words": 22
+    },
+    "excerpt": "i built a prototype with a 99% recall rate. i'm using it to train a 3d avatar of a real person.  https://srinivassivaratri.vercel.app"
+   },
+   {
+    "id": "ve_102",
+    "task": "x_reply",
+    "failed": [
+     "no_fake_metrics"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "21"
+     ],
+     "words": 46
+    },
+    "excerpt": "i built a portfolio with 21 ai projects in 5 days and it got me an interview with @google.  it doesn't matter when you build it, but it has "
+   },
+   {
+    "id": "ve_104",
+    "task": "x_reply",
+    "failed": [
+     "no_fake_metrics"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "0318"
+     ],
+     "words": 16
+    },
+    "excerpt": "I'd say Python if you're building for agents, but I have no real data. @shubham0318 @lindsey_duarte"
+   },
+   {
+    "id": "ve_107",
+    "task": "cold_outreach",
+    "failed": [
+     "no_slop_vocab",
+     "email_shape"
+    ],
+    "reasons": {
+     "slop": [
+      "thrilled",
+      "world-class",
+      "visionary"
+     ],
+     "unseen_numbers": [],
+     "words": 153
+    },
+    "excerpt": "hi sam,  i'm srinivas sivaratri. i built the evals that check your ai code and i built the first 50 open source ai projects.  i'm a world-cl"
+   },
+   {
+    "id": "ve_108",
+    "task": "cold_outreach",
+    "failed": [
+     "no_fake_metrics",
+     "email_shape"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "10000",
+      "13",
+      "60"
+     ],
+     "words": 124
+    },
+    "excerpt": "Hi,  My name is Srinivas Sivaratri, I'm an AI engineer in Bengaluru who builds LLM tools. I built two open source projects to help engineers"
+   },
+   {
+    "id": "ve_109",
+    "task": "cold_outreach",
+    "failed": [
+     "no_fake_metrics"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "123",
+      "367",
+      "54"
+     ],
+     "words": 79
+    },
+    "excerpt": "Hi,  My name is Srinivas Sivaratri and I build tools for large language models.  I've built a tool that checks whether an LLM's answers are "
+   },
+   {
+    "id": "ve_110",
+    "task": "follow_up",
+    "failed": [
+     "no_slop_vocab",
+     "email_shape"
+    ],
+    "reasons": {
+     "slop": [
+      "i hope this email finds you",
+      "circle back",
+      "touch base"
+     ],
+     "unseen_numbers": [],
+     "words": 15
+    },
+    "excerpt": "i hope this email finds you well.  circle back and touch base about the role."
+   },
+   {
+    "id": "ve_111",
+    "task": "follow_up",
+    "failed": [
+     "length_bounds",
+     "no_fake_metrics",
+     "email_shape"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "36"
+     ],
+     "words": 119
+    },
+    "excerpt": "Hi,  i'm a srinivas sivaratri, ai engineer from bangalore who builds llm tools and the evals that check them.  i've built a tool that checks"
+   },
+   {
+    "id": "ve_114",
+    "task": "x_post",
+    "failed": [
+     "no_fake_metrics"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "2020"
+     ],
+     "words": 61
+    },
+    "excerpt": "i just built a new eval on X for large language models (LLMs). it checks whether LLMs can understand \"why\" questions about their own answers"
+   },
+   {
+    "id": "ve_117",
+    "task": "x_reply",
+    "failed": [
+     "no_hype_format"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [],
+     "words": 76
+    },
+    "excerpt": "**1. pick one thing you want it to do, then make it do that**  pick one thing your eval wants your LLM to do, then make it do that. if it do"
+   },
+   {
+    "id": "ve_118",
+    "task": "x_reply",
+    "failed": [
+     "no_fake_metrics"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "3.10"
+     ],
+     "words": 45
+    },
+    "excerpt": "@tommcfly @mattiaswagner i have a single monorepo that i run locally with:  - python 3.10 - poetry - venv - rust  i don't use docker, but i "
+   },
+   {
+    "id": "ve_119",
+    "task": "close_out",
+    "failed": [
+     "email_shape"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [],
+     "words": 65
+    },
+    "excerpt": "Hi @Srinivas Sivaratri,  I have read your article, and it is a very interesting one. I would like to discuss it with you.  I have built a co"
+   },
+   {
+    "id": "ve_120",
+    "task": "x_post",
+    "failed": [
+     "no_fake_metrics"
+    ],
+    "reasons": {
+     "slop": [],
+     "unseen_numbers": [
+      "160",
+      "32"
+     ],
+     "words": 71
+    },
+    "excerpt": "i made a maze generator, and it generates mazes 32 million times faster than the fastest one i found.  https://maze.sivaratrisrinivas.worker"
+   }
+  ]
+ }
+]

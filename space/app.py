@@ -41,13 +41,25 @@ STATUS = ""
 try:
     files = HfApi(token=HF_TOKEN).list_repo_files(ADAPTER_REPO)
     if "adapter_config.json" in files:
+        if spaces is not None:
+            # ZeroGPU emulates CUDA at startup but has no real GPU outside @spaces.GPU, and safetensors'
+            # default device pick then fails with "No CUDA GPUs are available". Load adapter weights on CPU.
+            import peft.utils.save_and_load as _peft_sl
+            _orig_safe_load = _peft_sl.safe_load_file
+
+            def _cpu_safe_load(filename, device=None):
+                return _orig_safe_load(filename, device="cpu")
+
+            _peft_sl.safe_load_file = _cpu_safe_load
         model = PeftModel.from_pretrained(model, ADAPTER_REPO, token=HF_TOKEN)
         ADAPTER_LOADED = True
         STATUS = f"LoRA adapter loaded from {ADAPTER_REPO}."
     else:
         STATUS = f"Adapter repo {ADAPTER_REPO} exists but has no adapter yet. Serving the BASE model only."
 except Exception as e:
-    STATUS = (f"Could not load adapter from {ADAPTER_REPO} ({type(e).__name__}). "
+    import traceback
+    traceback.print_exc()
+    STATUS = (f"Could not load adapter from {ADAPTER_REPO} ({type(e).__name__}: {str(e)[:300]}). "
               "Either training has not pushed it yet, or the Space secret HF_TOKEN is missing or lacks read access. "
               "Serving the BASE model only.")
 print(STATUS, flush=True)

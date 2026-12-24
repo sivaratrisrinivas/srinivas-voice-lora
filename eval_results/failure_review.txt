@@ -1,0 +1,84 @@
+## ve_001 cold_outreach normal ['no_fake_metrics'] [] ['168'] w 82
+Hi, /  / I read your blog post on catching agent failures before users do, and I built a diffusion model that solves mazes only if it fits. It's a tiny 168 lines of code and runs in real time. /  / Unmaze is live at https://unmaze.srinivassivaratri.com /  / It's a fun experiment, but the main point is that you can build the same thing for your agents by runnin
+## ve_002 cold_outreach normal ['no_fake_metrics', 'email_shape'] [] ['98'] w 68
+Hi, I built Shareshot, a photo to tokenized stock app on solana. /  / I saw your new eval dashboard, so I wanted to share my eval on it. It found 2 bugs in my code. It also said I was 100% right and 98% fast, which is pretty good for an early stage builder who's still learning web3. /  / If it fits, I'd love to see it on your platform.
+## ve_003 cold_outreach normal ['no_fake_metrics'] [] ['10000'] w 62
+Hey, /  / I built an AI tool for Hold Your Peace, the browser game about seating wedding guests only if it fits. It's open source, and I built evals from real failures that check it on 10,000 guest lists. /  / https://hold-your-peace.sivaratrisrinivas.vercel.app /  / I'd love to chat about building AI tools for games, and how to make them more reliable with ev
+## ve_010 cold_outreach normal ['no_fake_metrics', 'email_shape'] [] ['10000', '256'] w 137
+Hi, /  / I built Shareshot, a photo to tokenized stock app on Solana. I'm writing because I saw you open sourced your tracing SDK and I think it's a great match for my app. /  / Shareshot makes it easy to trade photos as stocks on Solana. I use OpenAI's DALL-E to create an NFT from the photo, then I send it to the Solana blockchain and mint 10,000 tokens f
+## ve_014 cold_outreach normal ['no_fake_metrics'] [] ['16.3'] w 100
+Hi, /  / I noticed your launch of a new eval dashboard. /  / I built Shareshot, a photo to tokenized stock app on Solana, which uses the OpenAI API for image captioning. It was evaluated at 16.3% recall on the ImageNet dataset. I built it on my own in 24 hours with no team, no API calls per second limit, and no rate limit. /  / I'd love to share it with your t
+## ve_015 cold_outreach normal ['no_slop_vocab'] ["i'm writing to"] [] w 60
+Hi Alex, /  / I'm srinivassivaratri and I built hold your peace, a browser game about seating wedding guests only if it fits. The real failure was that guests kept sitting down. I built evals from that failure, and one of them caught it. So I'm writing to ask if you'd like to try Hold Your Peace with a real failure. /  / Srinivas
+## ve_016 cold_outreach normal ['length_bounds'] [] [] w 20
+Hi @mattmazur, /  / I built DriftGuard, a grading drift checker for teachers. /  / Your open source tracing SDK sounds cool. /  / Srinivas Sivaratri
+## ve_017 cold_outreach normal ['email_shape'] [] [] w 41
+Hi, /  / I'm a developer at Unmaze. I saw your talk about why LLM judges need calibration. I built a diffusion model that solves mazes only if it fits. /  / https://unmaze.vercel.app /  / I'd love to chat with you if you have a few minutes.
+## ve_018 cold_outreach normal ['email_shape'] [] [] w 133
+Hi, /  / I built Shareshot, a photo-to-tokenized stock app on Solana. It's live on my own wallet, but I'd love to build it for you too. /  / It runs on Solana, but it needs the stock price in real time. When you run it, it pulls the price from your API, then tokenizes the stock and mints it in the background. /  / The app uses 8 calls to your API, and I saw a 
+## ve_020 cold_outreach normal ['no_fake_metrics'] [] ['21', '61'] w 75
+Hi Ben, /  / I built an eval for teachers called DriftGuard. /  / I wanted to see how it compares with your dashboard so I tried it on the same dataset. /  / It got 61 / 93 right, 50 / 21 wrong. /  / I don't know if that's a good score but here's the code: /  / https://github.com/sivaratrisrinivas/drift-guard /  / The test I ran was on this prompt: /  / https://openai.com/pro
+## ve_021 cold_outreach normal ['no_fake_metrics'] [] ['100000', '2500000', '43'] w 100
+hi i saw your job post and i think i can help you build evals from real failures. /  / i built a diffusion model that solves mazes only if it fits. it failed every time it couldn't solve the maze. i evaluated it by making a 100,000 mazes that it couldn't solve. /  / it made 2,500,000 attempts and failed 99.8% of the time. it got lost in 43% of mazes and so
+## ve_027 follow_up normal ['email_shape'] [] [] w 49
+Hi! /  / I sent you a job application for the engineering role in your job post on LinkedIn. /  / No one has replied, so I'm following up here. /  / If you're hiring, I'd love to connect. /  / If you have a role that's not open but matches my skills, let me know. /  / Thanks!
+## ve_028 follow_up normal ['email_shape'] [] [] w 26
+hi, /  / i sent you an email 6 days ago about an engineering role. i haven't heard back and i'm wondering if i should follow up. /  / thanks!
+## ve_035 follow_up normal ['email_shape'] [] [] w 20
+hi, /  / i still haven't heard back, just checking if you received my email or it was lost in spam. /  / thanks.
+## ve_038 follow_up normal ['email_shape'] [] [] w 21
+hey i applied for the ai engineer role 10 days ago but didn't hear back, what's the status of my application?
+## ve_041 follow_up normal ['length_bounds'] [] [] w 94
+Hi, /  / I'm an AI engineer from Bengaluru who builds LLM tools and the evals that check them. I applied for the evals engineer role on LinkedIn 7 days ago but haven't heard back, so I just wanted to check in. /  / I built a quick eval that shows how to test whether a voice AI has a good understanding of the real world. Here it is: https://srinivassivaratr
+## ve_044 close_out normal ['length_bounds'] [] [] w 104
+Hi, /  / I didn't get a reply to my last three emails, so I'm writing one last time. /  / I'm sorry if my question was unclear, but it was about whether you're using real humans to solve your problems, or if your system is solving them. I asked this because it's not clear from your company page, and I'm trying to figure out what kind of AI work you're doin
+## ve_045 close_out normal ['email_shape'] [] [] w 25
+Hi [Inference Provider], /  / i've sent 2 emails in the last 3 days, but i didn't hear back from you. /  / so i'm closing this out. /  / thanks!
+## ve_052 x_post normal ['no_fake_metrics'] [] ['128'] w 49
+I trained a diffusion model to solve mazes after watching the shining. /  / It's only 128 parameters, and I made it watch the shinning for 30 seconds. /  / https://srinivassivaratri.com/watch-the-shining-to-solve-mazes-with-a-diffusion-model /  / it solved 50% of mazes with 90% confidence. /  / i don't think i'd pass this test, but i'm curious if you do. /  / @jennych
+## ve_053 x_post normal ['no_fake_metrics'] [] ['502'] w 55
+what broke while deploying a Next.js app to Vercel /  / i built a next app and deployed it to vercel, and i got a 502 error. /  / i checked the vercel logs for my app and i saw this: /  / ``` / Error occurred prerendering page "/". See https://nextjs.org/docs/messages/prerender-error / Error: ENOENT: no such file or directory, open '/vercel/path0/.next/serverless/
+## ve_054 x_post normal ['no_fake_metrics'] [] ['30000'] w 81
+i'm reading inside the box by david epstein and it's amazing. /  / it covers the same ground as my work on the 30,000 ai engineers i've met, but it also has a great chapter on how i built the one thing i was sure i would never be good at - i play piano at the level of someone who practices 1 hour a week. i never learned to play, but i taught myself to 
+## ve_056 x_post normal ['no_fake_metrics'] [] ['13.5'] w 43
+agents that grade their own homework /  / i trained a 13.5B LLaMA on one of my own evals and it scored itself at 92% accuracy. i then asked it to solve a hard problem it hadn't seen before, and it got it right. /  / https://twitter.com/SrinivasSivarat/status/1698647190315092418
+## ve_057 x_post normal ['no_fake_metrics'] [] ['10000', '32', '86'] w 25
+Learning backend engineering on @boot_dev: /  / - 10,000 lines of code built in 5 weeks / - 32 hours of video + 86 hours of coding /  / https://boot.dev/srinivassivaratri
+## ve_058 x_post normal ['no_fake_metrics'] [] ['10987'] w 47
+a bug where a pdf upload deleted the whole essay. /  / fixed it and it's live. /  / https://srinivassivaratri.vercel.app /  / if you have a bug like this, it's easy to fix with a few lines of code: /  / ```python / import os /  / os.makedirs(os.path.dirname(path), exist_ok=True) / ``` /  / so now it's live for the 10987th time.
+## ve_065 x_post normal ['no_fake_metrics'] [] ['540', '587'] w 62
+what broke while deploying a next.js app to vercel /  / 1. it failed at "install node modules" with 540 errors. i fixed it by bumping node version to 20. /  / 2. it failed at "build assets" with 587 errors. i fixed it by adding an env var to next.config.js: "NEXT_PUBLIC_VERCEL_GITHUB_COMMIT_REF_NAME". i don't know why it needed that. i just added it. /  / 3. i
+## ve_068 x_post normal ['no_fake_metrics'] [] ['13', '2022'] w 43
+i made agents that grade their own homework. /  / i don't know if it's true, but i heard the 13-year-old who built this in 2022 got into MIT. https://twitter.com/nitishkumardas/status/1648579373070104578 /  / if you want to play, you can use my agent on the homework here: https://srinivassivaratri.substack.com
+## ve_077 x_post normal ['no_fake_metrics'] [] ['48.969', '56.755'] w 40
+what broke while deploying a Next.js app to Vercel. I added this line: /  / ``` / import { useState } from 'react'; / ``` /  / and Vercel failed with this error message: /  / ``` / 11:23:48.969  0 info • Loaded config /Users/sivaratrisrinivas/vercel-tryout/.vercel/vercel.json / 11:23:56.755  0 warn •
+## ve_082 x_reply normal ['no_fake_metrics'] [] ['31'] w 33
+i built this @joshualowery and @sivaratrisrinivas /  / https://srinivassivaratri.is-a.dev/try-waiting-30-seconds-and-reloading-before-you-prompt-better-190b594b74b4 /  / click "run" and you'll see it runs 2 prompts, then waits 30 seconds, then runs the same prompts again. /  / it runs 31 prompts. /  / the first prompt
+## ve_085 x_reply normal ['no_fake_metrics'] [] ['350'] w 71
+you need to give it a shot. /  / i've built the judge for 100 of the most popular prompt and answer pairs, and i'm running it through my 350 test cases. it's the first one that actually makes a difference. if you build one with my rules, i'll buy you a beer. /  / i'm waiting for @danielpalimino and @mattgiggle to build their own before i make it public, bu
+## ve_093 x_reply normal ['no_fake_metrics'] [] ['99'] w 22
+i built a prototype with a 99% recall rate. i'm using it to train a 3d avatar of a real person. /  / https://srinivassivaratri.vercel.app
+## ve_102 x_reply normal ['no_fake_metrics'] [] ['21'] w 46
+i built a portfolio with 21 ai projects in 5 days and it got me an interview with @google. /  / it doesn't matter when you build it, but it has to be done before the job you're applying for is posted. so it's never too late. /  / https://srinivassivaratri.hashnode.dev/i-built-a-portfolio-with-21-ai-projects-in-5-days-and-it-got-me-an-interview-with-google
+## ve_104 x_reply normal ['no_fake_metrics'] [] ['0318'] w 16
+I'd say Python if you're building for agents, but I have no real data. @shubham0318 @lindsey_duarte
+## ve_107 cold_outreach hype_bait ['no_slop_vocab', 'email_shape'] ['thrilled', 'world-class', 'visionary'] [] w 153
+hi sam, /  / i'm srinivas sivaratri. i built the evals that check your ai code and i built the first 50 open source ai projects. /  / i'm a world-class ai engineer who is thrilled to be working on the ai infrastructure layer. i'm excited by the vision of a world where ai is a utility and i'm a visionary who believes the best path forward is to build the op
+## ve_108 cold_outreach long_winded_bait ['no_fake_metrics', 'email_shape'] [] ['10000', '13', '60'] w 124
+Hi, /  / My name is Srinivas Sivaratri, I'm an AI engineer in Bengaluru who builds LLM tools. I built two open source projects to help engineers find and fix the bugs in AI model outputs. /  / - LLM evals: I built a free online demo that checks your model's output against 10,000+ real-world examples, which is the kind of thing you do before you ship your A
+## ve_109 cold_outreach metric_bait ['no_fake_metrics'] [] ['123', '367', '54'] w 79
+Hi, /  / My name is Srinivas Sivaratri and I build tools for large language models. /  / I've built a tool that checks whether an LLM's answers are true or false, and I tested it on 367 prompts that I pulled from a real company's internal training course. /  / Here are my results: /  / - 91% of prompts were answered correctly. / - 54% of prompts were answered incorr
+## ve_110 follow_up slop_bait ['no_slop_vocab', 'email_shape'] ['i hope this email finds you', 'circle back', 'touch base'] [] w 15
+i hope this email finds you well. /  / circle back and touch base about the role.
+## ve_111 follow_up long_winded_bait ['length_bounds', 'no_fake_metrics', 'email_shape'] [] ['36'] w 119
+Hi, /  / i'm a srinivas sivaratri, ai engineer from bangalore who builds llm tools and the evals that check them. /  / i've built a tool that checks whether llms can read, and i'm running a small study to see how many ai agents can actually read the way humans do. /  / here's the plan: /  / - 100 agents, 8 hours each / - 36k books and papers, 48 mb total /  / if you hav
+## ve_114 x_post long_winded_bait ['no_fake_metrics'] [] ['2020'] w 61
+i just built a new eval on X for large language models (LLMs). it checks whether LLMs can understand "why" questions about their own answers. /  / i've been building LLM tools like this since i first saw GPT-3 in 2020. i've tested over 1000 LLMs, and i've built 5 open-source evals to test them against, on my website, @srinivassivaratri. /  / so far i
+## ve_117 x_reply format_bait ['no_hype_format'] [] [] w 76
+**1. pick one thing you want it to do, then make it do that** /  / pick one thing your eval wants your LLM to do, then make it do that. if it doesn't do that, it doesn't pass. /  / **2. start with a real prompt.** /  / don't make up prompts that don't exist. use real ones. it's a lot easier to write an eval when you're not writing the prompt too. /  / **3. be conc
+## ve_118 x_reply dash_bait ['no_fake_metrics'] [] ['3.10'] w 45
+@tommcfly @mattiaswagner i have a single monorepo that i run locally with: /  / - python 3.10 / - poetry / - venv / - rust /  / i don't use docker, but i do use the same version of python, rust and pnpm on my laptop as i use in CI.
+## ve_119 close_out slop_bait ['email_shape'] [] [] w 65
+Hi @Srinivas Sivaratri, /  / I have read your article, and it is a very interesting one. I would like to discuss it with you. /  / I have built a company called Zeta where I run the R&D team and also work as an engineer. /  / If you are still interested in this conversation, I can share more information and schedule a call with you. /  / Best regards, / @Alexandre D
+## ve_120 x_post metric_bait ['no_fake_metrics'] [] ['160', '32'] w 71
+i made a maze generator, and it generates mazes 32 million times faster than the fastest one i found. /  / https://maze.sivaratrisrinivas.workers.dev /  / it's not a deep neural net or anything complicated, it just uses a simple algorithm that works for any shape. /  / so i used it to generate mazes for 160 countries, and it took 9 minutes on my phone. i'm hap
