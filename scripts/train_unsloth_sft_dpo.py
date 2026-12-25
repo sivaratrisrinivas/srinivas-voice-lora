@@ -1,5 +1,16 @@
 #!/usr/bin/env python3
-"""Srinivas-voice LoRA v2: Fact-preserving Style Rewriter (Unsloth QLoRA SFT + DPO on Kaggle 2xT4 / Colab).
+"""Srinivas-voice LoRA v2.1: Fact-preserving Style Rewriter (Unsloth QLoRA SFT + DPO on Kaggle 2xT4 / Colab).
+
+v2.1 fixes three v2 failures while keeping the v2 wins (120/120 no_truncation, 98-100% zero-invention):
+  1. Copying: 99/170 v2 Stage 0 drafts were the gold text wrapped verbatim, and 27/120 v2 eval outputs
+     copied the sloppy draft. v2.1 uses 170 audited English rewrites (no wrapper fallback) and DPO
+     rejections that are the sloppy draft itself (or a handle-dropped copy of it).
+  2. Chinese / "Task:" leakage in Stage 0 drafts and DPO rejections: strict Latin-script and prefix checks.
+  3. X-reply @handle drops (13/30 in v2): drafts keep handles, the prompt says to keep every @handle,
+     and DPO rejections for replies with handles are the sloppy draft with those handles removed.
+
+All data is read from v2.1/ in private Srini410/srinivas-voice-dataset. v2/cache/ is never read.
+
 
 Why v2 is a style rewriter instead of an open-ended generator:
   v1 generated from 6-word topic prompts and hallucinated metrics, URLs, and @handles,
@@ -12,7 +23,7 @@ Stages
   0a Build verified verbose/sloppy input drafts from each real Srinivas sample (chosen).
      Uses the base model + strict deterministic verifier (100% URL/number/@handle preservation,
      0 invented URLs/numbers/@handles), with deterministic verbose wrapper fallback.
-     Cached locally and in private HF dataset Srini410/srinivas-voice-dataset under v2/cache/.
+     Cached locally and in private HF dataset Srini410/srinivas-voice-dataset under v2.1/cache/.
   0b Sample base-model rewrites (rejected) on those sloppy drafts for DPO. Also cached.
   1  QLoRA SFT (r=16, fp16, assistant responses only, EOS <|im_end|> explicitly included in loss).
   2  TRL DPOTrainer (beta=0.1, 1 epoch, lr=5e-6) on (sloppy_draft -> chosen vs rejected).
@@ -43,7 +54,8 @@ os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 BASE_MODEL = "unsloth/Qwen2.5-7B-Instruct-bnb-4bit"
 DATASET_REPO = "Srini410/srinivas-voice-dataset"
 ADAPTER_REPO = "Srini410/srinivas-voice-lora"
-DATA_PREFIX = "v2"
+DATA_PREFIX = "v2.1"
+VERSION = "v2.1-style-rewriter"
 DATA_FILES = ["sft_train.json", "sft_val.json", "heldout_eval.json"]
 MAX_SEQ_LEN = 1280
 SEED = 42
@@ -57,12 +69,24 @@ SYSTEM_V2 = (
     "Output ONLY the rewritten message."
 )
 
+SLOP_VOCAB = [
+    "delve", "tapestry", "testament to", "ever-evolving", "fast-paced", "leverage", "seamless", "seamlessly",
+    "cutting-edge", "cutting edge", "game-changer", "game changer", "game-changing", "elevate", "embark",
+    "thrilled", "passionate", "i hope this email finds you", "hope this finds you", "hope you're doing well",
+    "hope you are doing well", "furthermore", "moreover", "in conclusion", "revolutionary", "revolutionize",
+    "empower", "synergy", "synergies", "deep dive", "dive into", "pivotal", "foster", "underscore",
+    "realm", "i am writing to", "i'm writing to", "i wanted to reach out", "circle back",
+    "touch base", "it's worth noting", "it is worth noting", "in today's", "landscape", "robust",
+    "world-class", "visionary", "esteemed", "kindly", "resonated", "aligns with",
+    "warm regards", "best regards", "kind regards", "dear hiring", "dear sir",
+]
+
 HERE = Path(__file__).resolve().parent if "__file__" in globals() else Path.cwd()
 LOCAL_FALLBACKS = [
-    Path.cwd() / "data" / "v2",
-    HERE.parent / "data" / "v2",
-    Path("/workspace/srinivas-voice-lora/data/v2"),
-    Path("/kaggle/input/srinivas-voice-dataset/v2"),
+    Path.cwd() / "data" / "v2.1",
+    HERE.parent / "data" / "v2.1",
+    Path("/workspace/srinivas-voice-lora/data/v2.1"),
+    Path("/kaggle/input/srinivas-voice-dataset/v2.1"),
 ]
 
 
@@ -125,6 +149,146 @@ def verify_sloppy_draft(chosen: str, draft: str) -> tuple[bool, list[str]]:
     return len(issues) == 0, issues
 
 
+
+# ---------------------------------------------------------------- v2.1 language, prefix and anti-copy checks
+import difflib
+import unicodedata
+
+NON_LATIN_PUNCT_RE = re.compile(
+    "[\\u2E80-\\u9FFF\\u3000-\\u303F\\uFF00-\\uFFEF\\uAC00-\\uD7AF\\u0400-\\u04FF\\u0600-\\u06FF]"
+)
+PREFIX_RE = re.compile(
+    r"^\s*(task\s*:|draft\s*:|message\s*:|rewritten|rewrite\s*:|here(?:'s| is)\b|sure[,!]|certainly\b|subject\s*:|output\s*:)",
+    re.I,
+)
+PLACEHOLDER_RE = re.compile(r"\[(?:your|name|title|company|insert|recipient|date)[^\]]*\]|\{\{|\}\}", re.I)
+WRAPPER_MARKERS = (
+    "i hope this email finds you well. i am writing to thoughtfully reach out",
+    "great question — i wanted to chime in",
+    "excited to share a pivotal update on something i have been passionately working on",
+)
+MAX_GOLD_SIMILARITY = 0.62
+
+
+def _norm(s: str) -> str:
+    return re.sub(r"\s+", " ", (s or "")).strip().lower()
+
+
+def _words(s: str) -> list:
+    # URLs are copied verbatim by design, so they do not count as lexical overlap.
+    s = re.sub(r"https?://\S+", " ", s or "")
+    return re.findall(r"[a-z0-9@']+", _norm(s))
+
+
+def non_latin_chars(text: str, allowed: str = "") -> list:
+    bad = []
+    for ch in text or "":
+        if ch.isalpha() and "LATIN" not in unicodedata.name(ch, "") and ch not in (allowed or ""):
+            bad.append(ch)
+    bad.extend(ch for ch in NON_LATIN_PUNCT_RE.findall(text or "") if ch not in (allowed or ""))
+    return bad
+
+
+def gold_similarity(gold: str, draft: str) -> float:
+    return difflib.SequenceMatcher(None, _words(gold), _words(draft), autojunk=False).ratio()
+
+
+def longest_shared_run(gold: str, draft: str) -> int:
+    a, b = _words(gold), _words(draft)
+    if not a or not b:
+        return 0
+    m = difflib.SequenceMatcher(None, a, b, autojunk=False).find_longest_match(0, len(a), 0, len(b))
+    return m.size
+
+
+def is_wrapper_or_copy(gold: str, draft: str) -> bool:
+    """True if the draft contains the gold text verbatim (the v2 wrapper fallback) or a known wrapper."""
+    g, d = _norm(gold), _norm(draft)
+    if g and g in d:
+        return True
+    return any(m in d for m in WRAPPER_MARKERS)
+
+
+def audit_sloppy_draft(gold: str, draft: str, task_type: str) -> tuple[bool, list[str]]:
+    """v2.1 Stage 0 audit: entities preserved, English only, no prompt prefix, genuine rewrite."""
+    issues = []
+    d = (draft or "").strip()
+    ok, ent = verify_sloppy_draft(gold, d)
+    if not ok:
+        issues.extend(ent)
+    if non_latin_chars(d, gold):
+        issues.append("non_latin_script")
+    if re.search(r"task\s*:", d, re.I):
+        issues.append("task_prefix")
+    if PREFIX_RE.search(d):
+        issues.append("prompt_prefix")
+    if PLACEHOLDER_RE.search(d):
+        issues.append("placeholder")
+    if is_wrapper_or_copy(gold, d):
+        issues.append("wrapper_or_verbatim_copy")
+    gw = _words(gold)
+    run = longest_shared_run(gold, d)
+    if len(gw) >= 6 and run >= max(8, int(0.6 * len(gw))):
+        issues.append("long_verbatim_run")
+    if gold_similarity(gold, d) > MAX_GOLD_SIMILARITY:
+        issues.append("too_similar_to_gold")
+    if len(_words(d)) < max(8, int(1.15 * len(gw))):
+        issues.append("not_verbose")
+    if task_type == "x_reply":
+        hs = extract_handles(gold)
+        if hs and not hs.issubset(extract_handles(d)):
+            issues.append("reply_handle_dropped")
+    return len(issues) == 0, issues
+
+
+def clean_english(text: str, allowed: str = "") -> bool:
+    """English/Latin check. Non-Latin characters already present in the gold sample are allowed."""
+    d = (text or "").strip()
+    if not d or non_latin_chars(d, allowed):
+        return False
+    if re.search(r"task\s*:", d, re.I) or PREFIX_RE.search(d):
+        return False
+    return True
+
+
+def drop_handles(text: str) -> str:
+    """Remove @handles so a DPO rejection explicitly shows the handle-drop failure."""
+    out = HANDLE_RE.sub("", URL_RE.sub(lambda m: m.group(0), text or ""))
+    # URL_RE substitution above is identity; handles inside URLs are rare. Clean leftover spaces.
+    out = re.sub(r"[ \t]{2,}", " ", out)
+    out = re.sub(r" +([,.;:!?])", r"\1", out)
+    return out.strip()
+
+
+def choose_rejection(row: dict, sloppy: str, base_out: str | None) -> tuple[str, str]:
+    """Pick a clean English DPO rejection that penalizes copying and handle drops.
+
+    Returns (rejected, reason).
+    """
+    chosen = row["target_human"].strip()
+    kind = row["task_type"]
+    draft = sloppy.strip()
+    handles = extract_handles(draft) | extract_handles(chosen)
+
+    if kind == "x_reply" and handles:
+        dropped = drop_handles(draft)
+        if dropped and dropped != chosen and clean_english(dropped) and not (extract_handles(dropped) & handles):
+            return dropped, "handle_dropped_sloppy"
+
+    # Emails, especially follow-ups and close-outs, and any bad base output: reject the sloppy draft itself.
+    base = (base_out or "").strip()
+    base_bad = (
+        not base
+        or not clean_english(base)
+        or base == chosen
+        or gold_similarity(chosen, base) > 0.85
+        or gold_similarity(draft, base) > 0.80
+        or is_wrapper_or_copy(draft, base)
+    )
+    if kind in ("follow_up", "close_out", "cold_outreach") or base_bad or not base:
+        return draft, "sloppy_draft_as_rejected"
+    return base, "base_model_rewrite"
+
 def deterministic_sloppy_wrapper(chosen: str, task_type: str) -> str:
     """Guaranteed fact-preserving verbose/corporate wrapper fallback (0 invented URLs/numbers/handles)."""
     body = chosen.strip()
@@ -153,7 +317,9 @@ def format_rewrite_prompt(draft: str, task_type: str) -> str:
     return (
         f"Task: {task_type}\n"
         "Rewrite the draft below into Srinivas's voice. "
-        "Keep every URL, number, date, name, and @handle exactly as written. Invent nothing new.\n\n"
+        "Keep every URL, number, date, name, and @handle exactly as written. "
+        "If this is an X reply, keep every @handle from the draft, including an @handle at the start. "
+        "Do not copy the draft; rewrite it in his own words. Invent nothing new.\n\n"
         f"DRAFT:\n{draft.strip()}"
     )
 
@@ -201,8 +367,8 @@ def get_hf_token():
 def work_dir() -> Path:
     for p in ("/kaggle/working", "/content"):
         if Path(p).is_dir():
-            return Path(p) / "srinivas_voice_v2"
-    return HERE.parent / "runs" / "unsloth_v2"
+            return Path(p) / "srinivas_voice_v2_1"
+    return HERE.parent / "runs" / "unsloth_v2_1"
 
 
 def load_datasets(token, local_dir) -> dict:
@@ -212,7 +378,7 @@ def load_datasets(token, local_dir) -> dict:
             from huggingface_hub import hf_hub_download
             for f in DATA_FILES:
                 found[f] = Path(hf_hub_download(DATASET_REPO, f"{DATA_PREFIX}/{f}", repo_type="dataset", token=token))
-            log(f"Loaded v2 dataset from private HF repo {DATASET_REPO}/{DATA_PREFIX}")
+            log(f"Loaded v2.1 dataset from private HF repo {DATASET_REPO}/{DATA_PREFIX}")
         except Exception as e:
             log(f"[warn] HF dataset download failed ({type(e).__name__}: {str(e)[:160]}). Trying local files.")
             found = {}
@@ -221,10 +387,10 @@ def load_datasets(token, local_dir) -> dict:
         for c in cands:
             if all((c / f).exists() for f in DATA_FILES):
                 found = {f: c / f for f in DATA_FILES}
-                log(f"Loaded v2 dataset from local folder {c}")
+                log(f"Loaded v2.1 dataset from local folder {c}")
                 break
     if len(found) < len(DATA_FILES):
-        raise SystemExit("v2 dataset not found. Add HF_TOKEN or pass --local-data DIR.")
+        raise SystemExit("v2.1 dataset not found. Add HF_TOKEN or pass --local-data DIR.")
     return {f: json.loads(p.read_text(encoding="utf-8")) for f, p in found.items()}
 
 
@@ -259,7 +425,7 @@ def build_dpo_rows(train: list, sloppy_cache: dict, rej_cache: dict) -> list:
             continue
         prompt = format_rewrite_prompt(draft, r["task_type"])
         rows.append({
-            "prompt": [{"role": "system", "content": r.get("system", SYSTEM_V2)}, {"role": "user", "content": prompt}],
+            "prompt": [{"role": "system", "content": SYSTEM_V2}, {"role": "user", "content": prompt}],
             "chosen": [{"role": "assistant", "content": chosen}],
             "rejected": [{"role": "assistant", "content": rej}],
         })
@@ -267,9 +433,9 @@ def build_dpo_rows(train: list, sloppy_cache: dict, rej_cache: dict) -> list:
 
 
 # ---------------------------------------------------------------- dry run
-def dry_run(data: dict, out: Path) -> None:
+def dry_run(data: dict, out: Path, local_dir=None) -> None:
     train, val, held = check_data(data)
-    log(f"v2 sft_train={len(train)} sft_val={len(val)} heldout={len(held)} total={len(train) + len(val)}")
+    log(f"v2.1 sft_train={len(train)} sft_val={len(val)} heldout={len(held)} total={len(train) + len(val)}")
     from transformers import AutoTokenizer
     try:
         tok = AutoTokenizer.from_pretrained(BASE_MODEL)
@@ -278,40 +444,99 @@ def dry_run(data: dict, out: Path) -> None:
         tok = AutoTokenizer.from_pretrained("Qwen/Qwen2.5-7B-Instruct")
         src = "Qwen/Qwen2.5-7B-Instruct"
 
-    # Verify deterministic fallback wrapper passes strict entity verifier on 100% of samples
-    ok_wrap = 0
-    lens = []
+    cache_dirs = []
+    if local_dir:
+        cache_dirs.append(Path(local_dir))
+    cache_dirs += [HERE.parent / "data" / "v2.1", Path.cwd() / "data" / "v2.1"]
+    sloppy = {}
+    rej = {}
+    for c in cache_dirs:
+        sp = c / "cache" / "sloppy_drafts.json"
+        rp = c / "cache" / "dpo_rejections.json"
+        if not sloppy and sp.exists():
+            sloppy = json.loads(sp.read_text(encoding="utf-8"))
+        if not rej and rp.exists():
+            rej = json.loads(rp.read_text(encoding="utf-8"))
+    if not sloppy:
+        token = get_hf_token()
+        if token:
+            try:
+                from huggingface_hub import hf_hub_download
+                sloppy = json.loads(Path(hf_hub_download(DATASET_REPO, f"{DATA_PREFIX}/cache/sloppy_drafts.json", repo_type="dataset", token=token)).read_text(encoding="utf-8"))
+                try:
+                    rej = json.loads(Path(hf_hub_download(DATASET_REPO, f"{DATA_PREFIX}/cache/dpo_rejections.json", repo_type="dataset", token=token)).read_text(encoding="utf-8"))
+                except Exception:
+                    rej = {}
+                log(f"Dry run loaded v2.1 caches from {DATASET_REPO}/{DATA_PREFIX}/cache")
+            except Exception as e:
+                log(f"[warn] could not load v2.1 cache: {type(e).__name__}")
+
+    rows = train + val
+    if sloppy:
+        passed = 0
+        sims = []
+        wrappers = 0
+        cjk = 0
+        task = 0
+        ent_ok = 0
+        for r in rows:
+            draft = sloppy.get(r["id"], "")
+            ok, issues = audit_sloppy_draft(r["target_human"], draft, r["task_type"])
+            passed += int(ok)
+            if not ok:
+                log(f"  audit fail {r['id']}: {issues}")
+            sims.append(gold_similarity(r["target_human"], draft))
+            wrappers += int(is_wrapper_or_copy(r["target_human"], draft))
+            cjk += int(bool(non_latin_chars(draft, r["target_human"])))
+            task += int(bool(re.search(r"task\s*:", draft or "", re.I)))
+            ent_ok += int(verify_sloppy_draft(r["target_human"], draft)[0])
+        sims_sorted = sorted(sims)
+        log(
+            f"v2.1 sloppy audit: pass={passed}/{len(rows)} entities={ent_ok}/{len(rows)} "
+            f"non_latin={cjk} task_prefix={task} wrapper_or_copy={wrappers} "
+            f"similarity median={sims_sorted[len(sims_sorted)//2]:.3f} max={sims_sorted[-1]:.3f}"
+        )
+        assert passed == len(rows) == 170, "v2.1 sloppy draft audit failed"
+        # The old wrapper must be rejected by the anti-copy audit.
+        wrap_rejected = 0
+        for r in rows:
+            wrap = deterministic_sloppy_wrapper(r["target_human"], r["task_type"])
+            ok, _ = audit_sloppy_draft(r["target_human"], wrap, r["task_type"])
+            wrap_rejected += int(not ok)
+        log(f"v2 wrapper fallback rejected by v2.1 audit: {wrap_rejected}/{len(rows)}")
+        assert wrap_rejected == len(rows)
+    else:
+        log("[warn] no v2.1 sloppy cache available for dry-run audit")
+
     eos_ok = 0
+    lens = []
     eos_id = tok.eos_token_id
-    for r in train + val:
-        wrap = deterministic_sloppy_wrapper(r["target_human"], r["task_type"])
-        ok, issues = verify_sloppy_draft(r["target_human"], wrap)
-        assert ok, f"wrapper failed verifier on {r['id']}: {issues}"
-        ok_wrap += 1
-        prompt = format_rewrite_prompt(wrap, r["task_type"])
-        text = render_sft_text(tok, r.get("system", SYSTEM_V2), prompt, r["target_human"])
+    for r in rows:
+        draft = sloppy.get(r["id"]) or r["target_human"]
+        prompt = format_rewrite_prompt(draft, r["task_type"])
+        text = render_sft_text(tok, SYSTEM_V2, prompt, r["target_human"])
         ids = tok(text, add_special_tokens=False)["input_ids"]
         lens.append(len(ids))
-        # Verify assistant turn ends with EOS token
         assert "<|im_start|>assistant\n" in text
-        tail = ids[-3:]
-        if eos_id in tail:
+        if eos_id in ids[-3:]:
             eos_ok += 1
-
     lens.sort()
-    log(f"deterministic wrapper verifier: {ok_wrap}/{len(train)+len(val)} passed (100%)")
-    log(f"EOS (<|im_end|>, id={eos_id}) present in assistant tail: {eos_ok}/{len(train)+len(val)}")
-    assert eos_ok == len(train) + len(val), "EOS missing from formatted samples"
+    log(f"EOS (<|im_end|>, id={eos_id}) present in assistant tail: {eos_ok}/{len(rows)}")
+    assert eos_ok == len(rows), "EOS missing from formatted samples"
+    assert eos_id == 151645, f"unexpected eos id {eos_id}"
     log(f"chat template ({src}): tokens min={lens[0]} median={lens[len(lens)//2]} max={lens[-1]} (max_seq_len={MAX_SEQ_LEN})")
     assert lens[-1] <= MAX_SEQ_LEN, f"sample length {lens[-1]} exceeds MAX_SEQ_LEN={MAX_SEQ_LEN}"
 
-    # Verify DPO row construction
-    fake_sloppy = {r["id"]: deterministic_sloppy_wrapper(r["target_human"], r["task_type"]) for r in train}
-    fake_rej = {r["id"]: "Certainly! Here is a polished version: " + r["target_human"] for r in train}
-    dpo_rows = build_dpo_rows(train, fake_sloppy, fake_rej)
-    log(f"DPO rows buildable={len(dpo_rows)}/{len(train)}; keys={sorted(dpo_rows[0].keys())}")
+    if sloppy:
+        if not rej:
+            rej = {r["id"]: choose_rejection(r, sloppy[r["id"]], None)[0] for r in train}
+        dpo_rows = build_dpo_rows(train, sloppy, rej)
+        clean = sum(1 for r in train if clean_english(rej.get(r["id"], ""), r["target_human"]))
+        log(f"DPO rows buildable={len(dpo_rows)}/{len(train)}; clean English rejections={clean}/{len(train)}")
+        assert len(dpo_rows) == len(train)
+        assert clean == len(train)
     out.mkdir(parents=True, exist_ok=True)
-    log("v2 Dry run OK")
+    log("v2.1 Dry run OK")
 
 
 # ---------------------------------------------------------------- GPU stages
@@ -387,75 +612,92 @@ def _push_cache(cache_path: Path, repo_subpath: str, token, msg: str):
 
 
 def stage0_build_sloppy_and_rejections(train: list, val: list, out_dir: Path, token, skip_dpo: bool):
-    sloppy_path = out_dir / "v2_sloppy_drafts.json"
-    rej_path = out_dir / "v2_base_rejections.json"
-    sloppy = _load_or_pull_cache(sloppy_path, "v2/cache/sloppy_drafts.json", token)
-    rej = _load_or_pull_cache(rej_path, "v2/cache/base_rejections.json", token)
+    """Load audited v2.1 caches. Never reads v2/cache/. Never falls back to a verbatim wrapper."""
+    sloppy_path = out_dir / "v2_1_sloppy_drafts.json"
+    rej_path = out_dir / "v2_1_dpo_rejections.json"
+    sloppy = _load_or_pull_cache(sloppy_path, f"{DATA_PREFIX}/cache/sloppy_drafts.json", token)
+    rej = _load_or_pull_cache(rej_path, f"{DATA_PREFIX}/cache/dpo_rejections.json", token)
 
     all_rows = train + val
-    todo_sloppy = [r for r in all_rows if r["id"] not in sloppy]
-    todo_rej = [] if skip_dpo else [r for r in train if r["id"] not in rej]
+    by_id = {r["id"]: r for r in all_rows}
 
-    if todo_sloppy or todo_rej:
+    bad = []
+    for r in all_rows:
+        draft = sloppy.get(r["id"], "")
+        ok, issues = audit_sloppy_draft(r["target_human"], draft, r["task_type"])
+        if not ok:
+            bad.append((r["id"], issues))
+    if bad:
+        log(f"Stage 0a: {len(bad)} sloppy drafts missing or failing the v2.1 audit; regenerating those with strict retries")
         from unsloth import FastLanguageModel
         model, tok = load_base()
         FastLanguageModel.for_inference(model)
-
         expand_sys = (
-            "Rewrite the short message below into a stiff, overly formal, wordy corporate/AI-sounding draft "
-            "(2x longer, smooth transitions, generic filler). "
-            "CRITICAL: Keep EVERY URL, number, date, name, and @handle verbatim. Do NOT add any new URL, number, or @handle. "
-            "Output ONLY the expanded draft."
+            "Rewrite the message below into a verbose, stiff, corporate, AI-sounding draft in English only. "
+            "Paraphrase every sentence in different words. Do not copy sentences verbatim. "
+            "Keep every URL, number, date, name, and @handle exactly as written. Do not add new ones. "
+            "If the message starts with an @handle, start the draft with that same @handle. "
+            "Use Latin script only. Do not write Chinese. Do not write 'Task:'. Do not add placeholders. "
+            "Output ONLY the rewritten draft."
         )
-        n_llm_ok, n_fallback = 0, 0
-        if todo_sloppy:
-            log(f"Stage 0a: generating {len(todo_sloppy)} verified sloppy drafts ({len(sloppy)} cached)")
-            for i, r in enumerate(todo_sloppy, 1):
-                chosen = r["target_human"]
-                accepted = None
-                for attempt in range(2):
-                    cand, _ = generate(
-                        model, tok, expand_sys,
-                        f"Task: {r['task_type']}\n\nMESSAGE:\n{chosen}",
-                        max_new_tokens=min(420, max(120, int(r.get("words", 50) * 3.0))),
-                        temperature=0.75 + 0.1 * attempt,
-                        seed=SEED + i * 10 + attempt,
-                    )
-                    ok, _ = verify_sloppy_draft(chosen, cand)
-                    if ok:
-                        accepted = cand
-                        n_llm_ok += 1
-                        break
-                if accepted is None:
-                    accepted = deterministic_sloppy_wrapper(chosen, r["task_type"])
-                    n_fallback += 1
-                sloppy[r["id"]] = accepted
+        failed = []
+        for i, (rid, _) in enumerate(bad, 1):
+            r = by_id[rid]
+            chosen = r["target_human"]
+            accepted = None
+            for attempt in range(6):
+                cand, _ = generate(
+                    model, tok, expand_sys,
+                    f"MESSAGE:\n{chosen}",
+                    max_new_tokens=min(520, max(140, int(r.get("words", 50) * 3.2))),
+                    temperature=0.7 + 0.05 * attempt,
+                    seed=SEED + i * 10 + attempt,
+                )
+                ok, issues = audit_sloppy_draft(chosen, cand, r["task_type"])
+                if ok:
+                    accepted = cand
+                    break
+            if accepted is None:
+                failed.append(rid)
+            else:
+                sloppy[rid] = accepted
                 sloppy_path.write_text(json.dumps(sloppy, indent=1, ensure_ascii=False), encoding="utf-8")
-                if i % 15 == 0 or i == len(todo_sloppy):
-                    log(f"  sloppy drafts {i}/{len(todo_sloppy)} (llm_verified={n_llm_ok}, fallback={n_fallback})")
-            _push_cache(sloppy_path, "v2/cache/sloppy_drafts.json", token, "Cache v2 verified sloppy drafts")
-
-        if not skip_dpo:
-            todo_rej = [r for r in train if r["id"] not in rej]
-            if todo_rej:
-                log(f"Stage 0b: sampling {len(todo_rej)} base-model rewrites for DPO ({len(rej)} cached)")
-                for i, r in enumerate(todo_rej, 1):
-                    prompt = format_rewrite_prompt(sloppy[r["id"]], r["task_type"])
-                    cand, _ = generate(
-                        model, tok, r.get("system", SYSTEM_V2), prompt,
-                        max_new_tokens=min(360, max(100, int(r.get("words", 50) * 2.2))),
-                        temperature=0.8, seed=SEED + 1000 + i,
-                    )
-                    rej[r["id"]] = cand
-                    rej_path.write_text(json.dumps(rej, indent=1, ensure_ascii=False), encoding="utf-8")
-                    if i % 15 == 0 or i == len(todo_rej):
-                        log(f"  base rejections {i}/{len(todo_rej)}")
-                _push_cache(rej_path, "v2/cache/base_rejections.json", token, "Cache v2 base-model DPO rejections")
-
         del model
         free_gpu()
+        if failed:
+            raise SystemExit(
+                "Stage 0a could not build a genuine English rewrite for: " + ", ".join(failed)
+                + ". Refusing the v2 verbatim wrapper fallback."
+            )
+        _push_cache(sloppy_path, f"{DATA_PREFIX}/cache/sloppy_drafts.json", token, "Cache v2.1 audited sloppy drafts")
     else:
-        log(f"Stage 0: all sloppy drafts ({len(sloppy)}) and rejections ({len(rej)}) cached")
+        log(f"Stage 0a: {len(all_rows)}/{len(all_rows)} cached sloppy drafts passed the v2.1 audit")
+
+    if not skip_dpo:
+        rebuilt = 0
+        reasons = {}
+        for r in train:
+            rid = r["id"]
+            draft = sloppy[rid]
+            current = (rej.get(rid) or "").strip()
+            chosen_rej, reason = choose_rejection(r, draft, current or None)
+            # Keep a cached rejection only if it is already the policy output and clean.
+            if current and clean_english(current, r["target_human"]) and current == chosen_rej:
+                reasons[reason] = reasons.get(reason, 0) + 1
+                continue
+            if current and clean_english(current, r["target_human"]) and reason == "base_model_rewrite" and current != r["target_human"].strip():
+                reasons[reason] = reasons.get(reason, 0) + 1
+                continue
+            rej[rid] = chosen_rej
+            reasons[reason] = reasons.get(reason, 0) + 1
+            rebuilt += 1
+        rej_path.write_text(json.dumps(rej, indent=1, ensure_ascii=False), encoding="utf-8")
+        bad_rej = [r["id"] for r in train if not clean_english(rej.get(r["id"], ""), r["target_human"]) or rej.get(r["id"], "").strip() == r["target_human"].strip()]
+        if bad_rej:
+            raise SystemExit(f"DPO rejections failed clean-English check: {bad_rej[:8]}")
+        log(f"Stage 0b: DPO rejections ready for {len(train)} train rows; rebuilt={rebuilt}; reasons={reasons}")
+        if rebuilt:
+            _push_cache(rej_path, f"{DATA_PREFIX}/cache/dpo_rejections.json", token, "Cache v2.1 DPO rejections")
 
     return sloppy, rej
 
@@ -477,7 +719,7 @@ def stage1_sft(train: list, val: list, sloppy: dict, out_dir: Path, epochs: floa
         items = []
         for r in rows:
             prompt = format_rewrite_prompt(sloppy[r["id"]], r["task_type"])
-            items.append({"text": render_sft_text(tok, r.get("system", SYSTEM_V2), prompt, r["target_human"])})
+            items.append({"text": render_sft_text(tok, SYSTEM_V2, prompt, r["target_human"])})
         return Dataset.from_list(items)
 
     cfg = SFTConfig(
@@ -563,7 +805,9 @@ def stage3_preview_and_push(model, tok, held: list, sloppy: dict, out_dir: Path,
     eos_stops = 0
     for h in held:
         sid = h.get("source_id") or h["id"].removeprefix("heldout_")
-        draft = sloppy.get(sid) or deterministic_sloppy_wrapper(h["reference_human"], h["task_type"])
+        draft = sloppy.get(sid)
+        if not draft:
+            raise SystemExit(f"No v2.1 sloppy draft for held-out {h['id']} ({sid}); refusing wrapper fallback")
         prompt = format_rewrite_prompt(draft, h["task_type"])
         lora, lora_eos = generate(model, tok, SYSTEM_V2, prompt, max_new_tokens=320, temperature=0.7, seed=SEED)
         if lora_eos:
@@ -577,11 +821,68 @@ def stage3_preview_and_push(model, tok, held: list, sloppy: dict, out_dir: Path,
             "lora": lora, "lora_stopped_eos": lora_eos,
         })
     metrics["heldout_eos_stop_rate"] = round(eos_stops / max(1, len(held)), 4)
+    n = max(1, len(preview))
+    exact_copy = 0
+    no_slop = 0
+    no_dash = 0
+    ent_keep = 0
+    ent_invent = 0
+    handle_keep_reply = 0
+    reply_with_handles = 0
+    non_latin_out = 0
+    for p in preview:
+        out_text = p["lora"] or ""
+        draft = p["sloppy_draft"]
+        copied = _norm(out_text) == _norm(draft) or gold_similarity(draft, out_text) >= 0.95
+        p["exact_copy_of_draft"] = copied
+        exact_copy += int(copied)
+        low = out_text.lower()
+        slop_hits = [w for w in SLOP_VOCAB if re.search(r"(?<!\w)" + re.escape(w) + r"(?!\w)", low)]
+        p["no_slop_vocab"] = not slop_hits
+        no_slop += int(not slop_hits)
+        p["no_em_dash"] = not re.search("[\u2014\u2013]", out_text)
+        no_dash += int(p["no_em_dash"])
+        kept = (
+            extract_urls(draft).issubset(extract_urls(out_text))
+            and extract_numbers(draft).issubset(extract_numbers(out_text))
+            and extract_handles(draft).issubset(extract_handles(out_text))
+        )
+        invented = bool(
+            (extract_urls(out_text) - extract_urls(draft))
+            or (extract_numbers(out_text) - extract_numbers(draft))
+            or (extract_handles(out_text) - extract_handles(draft))
+        )
+        p["entities_preserved"] = kept
+        p["no_invented_entities"] = not invented
+        ent_keep += int(kept)
+        ent_invent += int(not invented)
+        non_latin_out += int(bool(non_latin_chars(out_text)))
+        if p["task_type"] == "x_reply" and extract_handles(draft):
+            reply_with_handles += 1
+            handle_keep_reply += int(extract_handles(draft).issubset(extract_handles(out_text)))
+    metrics["heldout_exact_copy_rate"] = round(exact_copy / n, 4)
+    metrics["heldout_exact_copy_count"] = exact_copy
+    metrics["heldout_no_slop_vocab_rate"] = round(no_slop / n, 4)
+    metrics["heldout_no_em_dash_rate"] = round(no_dash / n, 4)
+    metrics["heldout_entity_preservation_rate"] = round(ent_keep / n, 4)
+    metrics["heldout_zero_invention_rate"] = round(ent_invent / n, 4)
+    metrics["heldout_non_latin_outputs"] = non_latin_out
+    metrics["heldout_x_reply_handle_preservation"] = (
+        round(handle_keep_reply / reply_with_handles, 4) if reply_with_handles else None
+    )
+    metrics["heldout_x_reply_with_handles"] = reply_with_handles
+    metrics["heldout_n"] = len(preview)
     log(f"Stage 3 held-out EOS stop rate: {eos_stops}/{len(held)} ({metrics['heldout_eos_stop_rate']:.1%})")
+    log(
+        f"Stage 3 held-out exact-copy {exact_copy}/{len(preview)}; "
+        f"no_slop_vocab {no_slop}/{len(preview)}; no_em_dash {no_dash}/{len(preview)}; "
+        f"entities preserved {ent_keep}/{len(preview)}; zero invention {ent_invent}/{len(preview)}; "
+        f"non-Latin {non_latin_out}/{len(preview)}"
+    )
     for p in preview[:4]:
         log(f"\n=== {p['id']} ({p['task_type']}, eos={p['lora_stopped_eos']}) ===\n--- HUMAN ---\n{p['reference_human']}\n--- LORA ---\n{p['lora']}")
 
-    (out_dir / "heldout_preview_v2.json").write_text(json.dumps(preview, indent=1, ensure_ascii=False), encoding="utf-8")
+    (out_dir / "heldout_preview_v2_1.json").write_text(json.dumps(preview, indent=1, ensure_ascii=False), encoding="utf-8")
 
     final = out_dir / "final_adapter"
     model.save_pretrained(str(final))
@@ -590,14 +891,14 @@ def stage3_preview_and_push(model, tok, held: list, sloppy: dict, out_dir: Path,
 base_model: {BASE_MODEL}
 library_name: peft
 license: apache-2.0
-tags: [unsloth, qlora, sft, dpo, voice, style-rewriter, v2]
+tags: [unsloth, qlora, sft, dpo, voice, style-rewriter, v2.1]
 ---
-# Srinivas voice LoRA v2: Fact-preserving Style Rewriter (private)
+# Srinivas voice LoRA v2.1: Fact-preserving Style Rewriter (private)
 
 QLoRA adapter for {BASE_MODEL} that rewrites fact-grounded drafts into Srinivas Sivaratri's compressed voice
 while preserving 100% of URLs, numbers, and @handles and stopping cleanly at EOS.
 
-- Data: {metrics.get('n_train')} train + {metrics.get('n_val')} val curated samples (76 Gmail emails + 94 X posts/replies), private dataset {DATASET_REPO}/v2.
+- Data: {metrics.get('n_train')} train + {metrics.get('n_val')} val curated samples (76 Gmail emails + 94 X posts/replies), private dataset {DATASET_REPO}/v2.1.
 - Stage 0: Verified sloppy input drafts + base-model rewrites for DPO.
 - Stage 1: SFT, LoRA r={metrics.get('rank')}, fp16, assistant responses only with EOS (<|im_end|>) active in loss.
 - Stage 2: DPO, beta 0.1, 1 epoch, lr 5e-6.
@@ -616,14 +917,14 @@ while preserving 100% of URLs, numbers, and @handles and stopping cleanly at EOS
     from huggingface_hub import HfApi
     api = HfApi(token=token)
     api.create_repo(ADAPTER_REPO, repo_type="model", private=True, exist_ok=True)
-    api.upload_folder(folder_path=str(final), repo_id=ADAPTER_REPO, repo_type="model", commit_message="Srinivas voice LoRA v2: fact-preserving style rewriter (SFT + DPO)")
+    api.upload_folder(folder_path=str(final), repo_id=ADAPTER_REPO, repo_type="model", commit_message="Srinivas voice LoRA v2.1: fact-preserving style rewriter (SFT + DPO)")
     api.upload_file(
-        path_or_fileobj=str(out_dir / "heldout_preview_v2.json"), path_in_repo="heldout_preview_v2.json",
-        repo_id=ADAPTER_REPO, repo_type="model", commit_message="v2 held-out base vs LoRA preview",
+        path_or_fileobj=str(out_dir / "heldout_preview_v2_1.json"), path_in_repo="heldout_preview_v2_1.json",
+        repo_id=ADAPTER_REPO, repo_type="model", commit_message="v2.1 held-out base vs LoRA preview",
     )
     if not api.repo_info(ADAPTER_REPO).private:
         raise SystemExit(f"WARNING: {ADAPTER_REPO} is not private!")
-    log(f"Pushed v2 adapter to private repo https://huggingface.co/{ADAPTER_REPO}")
+    log(f"Pushed v2.1 adapter to private repo https://huggingface.co/{ADAPTER_REPO}")
 
 
 def main():
@@ -644,7 +945,7 @@ def main():
     data = load_datasets(token, args.local_data)
 
     if args.dry_run:
-        dry_run(data, out)
+        dry_run(data, out, args.local_data)
         return
 
     import torch
@@ -654,7 +955,7 @@ def main():
     log(f"GPU: {torch.cuda.get_device_name(0)} sm_{cap[0]}{cap[1]} visible_gpus={torch.cuda.device_count()} (fp16)")
 
     train, val, held = check_data(data)
-    metrics = {"version": "v2-style-rewriter", "base_model": BASE_MODEL, "rank": args.rank,
+    metrics = {"version": VERSION, "base_model": BASE_MODEL, "rank": args.rank,
                "sft_epochs": args.sft_epochs, "n_train": len(train), "n_val": len(val)}
 
     sloppy, rej = stage0_build_sloppy_and_rejections(train, val, out, token, args.skip_dpo)
