@@ -30,10 +30,13 @@ DEFAULT_SYSTEM = (
 
 
 def format_rewrite_prompt(draft: str, task_type: str = "cold_outreach") -> str:
+    """Must stay identical to the prompt in train_unsloth_sft_dpo.py (tests/ checks this)."""
     return (
         f"Task: {task_type}\n"
         "Rewrite the draft below into Srinivas's voice. "
-        "Keep every URL, number, date, name, and @handle exactly as written. Invent nothing new.\n\n"
+        "Keep every URL, number, date, name, and @handle exactly as written. "
+        "If this is an X reply, keep every @handle from the draft, including an @handle at the start. "
+        "Do not copy the draft; rewrite it in his own words. Invent nothing new.\n\n"
         f"DRAFT:\n{draft.strip()}"
     )
 
